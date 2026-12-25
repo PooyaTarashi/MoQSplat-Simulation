@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نوتبوک سه‌بعدی MoQSplat — مطالعه تعاملی مقاله IEEE MMSP 2026</title>
+
+  <!-- Google Fonts: Vazirmatn (Persian) & JetBrains Mono / Inter (LTR code/formulas) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0f19',
+            slatecard: '#111827',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0b0f19;
+      --glass-bg: rgba(17, 24, 39, 0.72);
+      --glass-border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.08), transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 40%);
+      color: #e2e8f0;
+      font-family: 'Vazirmatn', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Inter', 'Vazirmatn', sans-serif;
+    }
+
+    .formula-box {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      color: #bae6fd;
+      overflow-x: auto;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(51, 65, 85, 0.75);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #22d3ee;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+      border: 2px solid #0f172a;
+    }
+
+    /* Floating 3D Labels */
+    .label-3d {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: rgba(11, 15, 25, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #f1f5f9;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.15s ease;
+      z-index: 15;
+    }
+
+    .tab-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(99, 102, 241, 0.22));
+      border-color: rgba(34, 211, 238, 0.55) !important;
+      color: #67e8f9 !important;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.18);
+    }
+
+    .module-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(99, 102, 241, 0.14));
+      border-color: rgba(34, 211, 238, 0.5) !important;
+    }
+
+    #viewport-canvas-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      cursor: grab;
+    }
+    #viewport-canvas-wrap canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800/80">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-indigo-500 to-emerald-500 p-[1px] shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full rounded-[11px] bg-obsidian flex items-center justify-center">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+            نوتبوک سه‌بعدی <span class="ltr text-cyan-400 font-mono">MoQSplat</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">
+            مطالعه تعاملی مقاله <span class="ltr text-slate-300">IEEE MMSP 2026</span> — انتقال تدریجی تطبیقی 3DGS روی MoQ
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Main Mode Tabs -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+        <button id="tab-btn-lab" onclick="switchMainTab('lab')" class="tab-active px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-transparent transition-all flex items-center gap-2">
+          <span>🧊</span>
+          <span>آزمایشگاه سه‌بعدی</span>
+        </button>
+        <button id="tab-btn-glossary" onclick="switchMainTab('glossary')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white border border-transparent transition-all flex items-center gap-2">
+          <span>📚</span>
+          <span>فرهنگ کلیدواژه‌ها</span>
+          <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300">26</span>
+        </button>
+        <button id="tab-btn-report" onclick="switchMainTab('report')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white border border-transparent transition-all flex items-center gap-2">
+          <span>📝</span>
+          <span>راهنمای گزارش</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4">
+
+    <!-- ================================================================ -->
+    <!-- MODE 1: 3D INTERACTIVE LAB                                       -->
+    <!-- ================================================================ -->
+    <section id="view-lab" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Right Sidebar (in RTL): 5 Chapters + Contextual Controls -->
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
+        <!-- Chapter Selector -->
+        <div class="glass rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">فصل‌های سه‌بعدی مقاله</h2>
+            <span class="text-[11px] text-cyan-400 font-mono ltr">5 Modules</span>
+          </div>
+          <div id="module-list" class="flex flex-col gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Contextual Controls & Explanation -->
+        <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 id="panel-module-title" class="text-sm font-bold text-white"></h3>
+            <span id="panel-module-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 ltr"></span>
+          </div>
+          <p id="panel-module-desc" class="text-xs leading-6 text-slate-300"></p>
+
+          <div class="h-px bg-slate-800 my-0.5"></div>
+
+          <!-- Dynamic Module Controls Container -->
+          <div id="module-controls" class="flex flex-col gap-3 text-xs">
+            <!-- Populated dynamically per module -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main 3D Viewport Area -->
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-3">
+        <div class="glass rounded-2xl overflow-hidden relative border border-slate-700/60 shadow-2xl">
+          <!-- Viewport Top Overlay Bar -->
+          <div class="absolute top-3 right-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="pointer-events-auto flex items-center gap-2 bg-obsidian/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-700/70">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="viewport-status" class="text-xs font-medium text-slate-200">در حال نمایش مدل سه‌بعدی</span>
+            </div>
+
+            <div class="pointer-events-auto flex items-center gap-1.5">
+              <button onclick="toggleLabels()" id="btn-toggle-labels" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-obsidian/80 hover:bg-slate-800 text-cyan-300 border border-slate-700/70 backdrop-blur-md transition">
+                🏷️ برچسب‌ها: روشن
+              </button>
+              <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-obsidian/80 hover:bg-slate-800 text-slate-200 border border-slate-700/70 backdrop-blur-md transition">
+                🔄 بازنشانی دوربین
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div id="viewport-canvas-wrap" class="relative w-full h-[460px] sm:h-[540px] lg:h-[600px] bg-[#070b14]">
+            <!-- Three.js renderer appends canvas here -->
+            <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+          </div>
+
+          <!-- Bottom Hint Bar -->
+          <div class="px-4 py-2 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div class="flex items-center gap-3">
+              <span>🖱️ کشیدن ماوس: چرخش دوربین</span>
+              <span>🔍 اسکرول: بزرگ‌نمایی</span>
+            </div>
+            <div id="viewport-hint" class="text-cyan-400/90 font-medium"></div>
+          </div>
+        </div>
+
+        <!-- Secondary Live Dashboard Below Viewport (For Module 2 Manifest, Module 4 Telemetry/VRAM, Module 5 VMAF Chart & Table I) -->
+        <div id="viewport-dashboard" class="glass rounded-2xl p-4 hidden">
+          <!-- Populated dynamically for modules that need live charts/tables -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- MODE 2: GLOSSARY (فرهنگ کلیدواژه‌ها و اشیاء)                      -->
+    <!-- ================================================================ -->
+    <section id="view-glossary" class="hidden flex-col gap-5">
+      <!-- Header & Search -->
+      <div class="glass rounded-2xl p-5 flex flex-col gap-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-white">فرهنگ جامع کلیدواژه‌ها و اشیاء مقاله MoQSplat</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              هر زمان هنگام خواندن مقاله با اصطلاح یا مفهومی برخورد کردید که برایتان مبهم بود، اینجا جست‌وجو کنید و مستقیماً مدل سه‌بعدی آن را ببینید.
+            </p>
+          </div>
+          <div class="relative w-full md:w-96">
+            <input
+              id="glossary-search"
+              type="text"
+              oninput="renderGlossary()"
+              placeholder="جست‌وجو به فارسی یا انگلیسی (مثلاً HOL، Track، SH، VMAF)..."
+              class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div id="glossary-chips" class="flex flex-wrap items-center gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Glossary Cards Grid -->
+      <div id="glossary-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- MODE 3: REPORT WRITING MAP (راهنمای نگارش گزارش ۳ صفحه‌ای)        -->
+    <!-- ================================================================ -->
+    <section id="view-report" class="hidden flex-col gap-5">
+      <div class="glass rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-white">نقشه راه نگارش گزارش تحلیلی (حداکثر ۳ صفحه)</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            تمامی ۶ بخش الزامی تکلیف شما همراه با اعداد دقیق، فرمول‌ها، شماره‌ی شکل‌ها/جدول‌ها و نکات کلیدی مقاله. پیشرفت خود را با تیک زدن پیگیری کنید.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 bg-slate-900/80 px-4 py-2.5 rounded-xl border border-slate-800">
+          <div class="text-xs text-slate-400">پیشرفت مطالعه و نگارش:</div>
+          <div id="report-progress-text" class="text-sm font-bold text-emerald-400 font-mono ltr">0 / 6</div>
+        </div>
+      </div>
+
+      <div id="report-sections" class="flex flex-col gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE & DATA DEFINITIONS
+    // =========================================================================
+    let activeTab = 'lab';
+    let currentModuleId = 1;
+    let showLabels = true;
+
+    // Three.js core variables
+    let scene, camera, renderer, animationFrameId;
+    let sceneGroup = null;
+    let clock = new THREE.Clock();
+    let floatingLabels = []; // { el, pos: THREE.Vector3 }
+
+    // Custom smooth Orbit state
+    let orbit = {
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      theta: 0.65,      // horizontal angle
+      phi: 1.12,        // vertical angle
+      radius: 11,
+      targetTheta: 0.65,
+      targetPhi: 1.12,
+      targetRadius: 11,
+      targetLookAt: new THREE.Vector3(0, 0, 0),
+      currentLookAt: new THREE.Vector3(0, 0, 0)
+    };
+
+    // Module-specific interactive states
+    const mod1State = { opacity: 0.82, aniso: 1.0, shDegree: 3, mode: '3dgs' };
+    const mod2State = { selectedTrack: 'T1', selectedGroup: 'C1', qualityLevel: 2 }; // 0..4 (Q0..Q4)
+    const mod3State = { protocol: 'moq', packetLossActive: false, lossTimer: 0 };
+    const mod4State = { yaw: 0, pitch: 0, dist: 6.5, wd: 0.5, wa: 0.5 };
+    const mod5State = { qualityLevel: 2, bandwidth: 30 };
+
+    // Exact Table I data from the paper
+    const TABLE_I_DATA = {
+      10:  { subgroups: 397,  dataMB: 37.4,  splats: 224710,  label: '10 Mbps (نمایش پایه و پیوسته)' },
+      30:  { subgroups: 2432, dataMB: 337.8, splats: 1400909, label: '30 Mbps (جهش چشمگیر کیفیت)' },
+      50:  { subgroups: 2628, dataMB: 363.2, splats: 1491950, label: '50 Mbps (بهبود ملایم‌تر)' },
+      100: { subgroups: 2853, dataMB: 390.6, splats: 1512214, label: '100 Mbps (اشباع جزئیات)' }
+    };
+
+    // Exact Fig. 4 VMAF curve values from the paper
+    const VMAF_DATA = {
+      labels: ['Q0 (BL)', 'Q1 (+EL1)', 'Q2 (+EL2)', 'Q3 (+EL3)', 'Q4 (+EL4)'],
+      opacity: [41.5, 76.0, 99.8, 100.0, 100.0],
+      scale:   [28.0, 40.2, 55.8, 80.5, 100.0]
+    };
+
+    // 5 Modules Metadata
+    const MODULES = [
+      {
+        id: 1,
+        shortTitle: '۱. گوسین اسپلت (3DGS) و SH',
+        title: 'مدل ۱: گوسین اسپلت (3DGS) و هارمونیک‌های کروی (SH)',
+        badge: '3DGS + SH',
+        desc: 'برخلاف ابر نقاط (Point Cloud) که از نقاط کروی ساده تشکیل شده، 3DGS صحنه را با میلیون‌ها بیضی‌گون سه‌بعدی ناهمسانگرد (Anisotropic) با شفافیت (Opacity) و رنگ وابسته به زاویه دید (Spherical Harmonics تا درجه ۳ با ۴۵ پارامتر) می‌سازد. دوربین را بچرخانید تا تغییر درخشش SH را ببینید!',
+        hint: 'دوربین را بچرخانید تا اثر وابسته به زاویه دید هارمونیک‌های کروی (SH) را روی اسپلت مرکزی ببینید.'
+      },
+      {
+        id: 2,
+        shortTitle: '۲. سلسله‌مراتب ۴سطحی MoQ',
+        title: 'مدل ۲: نگاشت 3DGS به سلسله‌مراتب ۴سطحی MoQ',
+        badge: 'Track → Object',
+        desc: 'MoQSplat صحنه را به ۴ سطح تقسیم می‌کند: Track (نواحی مکانی T1-T4)، Group (خوشه‌های معنایی مثل نیمکت/دوچرخه C1)، Subgroup (لایه‌های کیفیت تدریجی Q0 تا Q4) و Object (اسپلت‌های واقعی روی شبکه). اسلایدر کیفیت را تغییر دهید تا اضافه شدن تدریجی ۲۰٪ اسپلت‌ها در هر لایه را ببینید.',
+        hint: 'اسلایدر کیفیت (Q0 تا Q4) را حرکت دهید و روی شاخه‌های Manifest پایین صفحه کلیک کنید.'
+      },
+      {
+        id: 3,
+        shortTitle: '۳. Pub/Sub و QUIC در برابر TCP',
+        title: 'مدل ۳: معماری Pub/Sub و رفع انسداد سر صف (HOL Blocking)',
+        badge: 'QUIC vs TCP',
+        desc: 'در HTTP/TCP همه داده‌ها در یک جریان واحد می‌روند؛ گم‌شدن یک بسته کل انتقال را قفل می‌کند (HOL Blocking). در MoQSplat، هر Subgroup یک جریان مستقل QUIC است که از طریق Relay بدون وضعیت (Stateless) عبور می‌کند. دکمه گم‌شدن بسته را در هر دو حالت امتحان کنید!',
+        hint: 'دکمه «شبیه‌سازی گم‌شدن بسته» را بزنید و تفاوت قفل‌شدن TCP با جریان‌های مستقل QUIC را مقایسه کنید.'
+      },
+      {
+        id: 4,
+        shortTitle: '۴. میدان دید 6-DoF، ΔP و VRAM',
+        title: 'مدل ۴: تطبیق با میدان دید 6-DoF، فرمول ΔP و حافظه VRAM',
+        badge: 'Viewport + VRAM',
+        desc: 'مشترک هر ۱۰۰ میلی‌ثانیه بر اساس فاصله (D) و زاویه دید مرکزی (θ) امتیاز ΔP را محاسبه کرده و بدون قطع اتصال، با پیام SUBSCRIBE_UPDATE اولویت جریان‌ها را تغییر می‌دهد. همچنین با آستانه ۰.۹×M_max، لایه‌های کم‌اولویت را به RAM منتقل می‌کند اما لایه پایه (BL) را در VRAM نگه می‌دارد.',
+        hint: 'زاویه و فاصله دوربین را تغییر دهید و تغییر زنده ΔP، اولویت MoQ و جابه‌جایی VRAM/RAM را ببینید.'
+      },
+      {
+        id: 5,
+        shortTitle: '۵. آزمایش‌ها: Fig. 3, 4 و Table I',
+        title: 'مدل ۵: هرس شفافیت در برابر مقیاس و اثر پهنای باند',
+        badge: 'Evaluation',
+        desc: 'در ارزیابی صحنه Bicycle (دیتاست Mip-NeRF360)، هرس بر اساس شفافیت (Opacity) بسیار سریع‌تر از مقیاس (Scale) به کیفیت کامل می‌رسد و در Q2 (۶۰٪ اسپلت‌ها) به VMAF≈100 اشباع می‌شود. همچنین افزایش پهنای باند از ۱۰ به ۳۰ مگابیت جهش بزرگی ایجاد می‌کند.',
+        hint: 'مدل چپ (شفافیت) و راست (مقیاس) را با اسلایدر کیفیت و دکمه‌های پهنای باند مقایسه کنید.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. GLOSSARY DATA (26 COMPREHENSIVE ENTRIES)
+    // =========================================================================
+    const GLOSSARY = [
+      {
+        en: '3D Gaussian Splatting (3DGS)',
+        fa: 'گوسین اسپلتینگ سه‌بعدی',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'روشی مدرن برای بازسازی و رندر فوتورئالیستیک صحنه‌های سه‌بعدی در لحظه، با استفاده از میلیون‌ها بیضی‌گون رنگی و نیمه‌شفاف به جای مش‌های مثلثی یا شبکه‌های عصبی سنگین.',
+        role: 'محتوای اصلی که MoQSplat قصد دارد آن را به‌صورت تدریجی و کم‌تاخیر روی شبکه استریم کند. حجم یک صحنه واقعی 3DGS می‌تواند به چندین گیگابایت برسد.',
+        example: 'صحنه Bicycle در دیتاست Mip-NeRF360 شامل بیش از ۱.۵ میلیون اسپلت گوسین است.',
+        module: 1
+      },
+      {
+        en: 'Gaussian Primitive / Splat',
+        fa: 'اسپلت (واحد گوسین)',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'هر «لکه» یا بیضی‌گون سه‌بعدی در صحنه 3DGS که دارای موقعیت مکانی (x,y,z)، چرخش، مقیاس در سه محور، شفافیت و ضرایب رنگ است.',
+        role: 'کوچک‌ترین عنصر سازنده صحنه که در لایه Object از سلسله‌مراتب MoQ بسته‌بندی و ارسال می‌شود.',
+        example: 'در نمونه اولیه MoQSplat، ویژگی‌های هر اسپلت به‌صورت آرایه خام float32 کدگذاری می‌شود.',
+        module: 1
+      },
+      {
+        en: 'Anisotropic Scale',
+        fa: 'مقیاس ناهمسانگرد',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'توانایی کشیده‌شدن یک بیضی‌گون در جهت‌های X، Y و Z با اندازه‌های متفاوت (مثلاً تخت مثل برگ یا کشیده مثل میله دوچرخه)، برخلاف کره که در همه جهت‌ها یکسان است.',
+        role: 'به 3DGS اجازه می‌دهد جزئیات ظریف هندسی را دقیق‌تر از ابر نقاط (Point Cloud) نمایش دهد؛ همچنین یکی از دو معیار هرس (Scale-based Pruning) در مقاله است.',
+        example: 'در مقایسه با ابر نقاط، مقیاس ناهمسانگرد باعث پوشش بهتر سطوح با تعداد نقاط کمتر می‌شود.',
+        module: 1
+      },
+      {
+        en: 'Opacity (α)',
+        fa: 'شفافیت / کدری',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'میزان کدر بودن یا عبور نور از هر اسپلت (بین ۰ یعنی کاملاً نامرئی تا ۱ یعنی کاملاً کدر).',
+        role: 'مهم‌ترین معیار اولویت‌بندی در آزمایش‌های MoQSplat! اسپلت‌های با کدری بالاتر نقش بسیار بیشتری در ساختار بصری صحنه دارند و در لایه پایه (BL) ارسال می‌شوند.',
+        example: 'هرس مبتنی بر شفافیت در لایه Q2 (تنها ۶۰٪ اسپلت‌ها) به VMAF نزدیک به ۱۰۰ می‌رسد.',
+        module: 5
+      },
+      {
+        en: 'Spherical Harmonics (SH)',
+        fa: 'هارمونیک‌های کروی',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'توابع ریاضی که باعث می‌شوند رنگ و درخشش یک اسپلت بسته به زاویه‌ای که کاربر به آن نگاه می‌کند تغییر کند (مثل انعکاس نور روی فلز دوچرخه).',
+        role: 'درجه ۳ آن نیازمند ۴۵ پارامتر برای هر اسپلت است که بخش بزرگی از حجم گیگابایتی 3DGS را تشکیل می‌دهد. در طراحی Dependent Attribute-Based، درجه ۰ در لایه پایه و درجات بالاتر در لایه‌های تقویتی ارسال می‌شوند.',
+        example: 'رنگ پخش‌شده (Diffuse) با SH درجه ۰ و بازتاب‌های آینه‌ای (Specular) با SH درجه ۳ تولید می‌شوند.',
+        module: 1
+      },
+      {
+        en: 'NeRF (Neural Radiance Fields)',
+        fa: 'میدان تابش عصبی',
+        cat: '3dgs',
+        catLabel: 'گرافیک سه‌بعدی 3DGS',
+        simple: 'روش پیشین برای ساخت صحنه‌های سه‌بعدی واقعی که کل صحنه را داخل وزن‌های یک شبکه عصبی ذخیره می‌کند.',
+        role: 'در مقدمه مقاله توضیح داده می‌شود که NeRF برای رندر به استنتاج عصبی سنگین نیاز دارد، اما 3DGS با عناصر صریح (Explicit) رندر بلادرنگ (Real-time) را ممکن می‌کند.',
+        example: 'دیتاست Mip-NeRF360 که در مقاله استفاده شده، در اصل برای ارزیابی NeRF ساخته شده بود.',
+        module: 1
+      },
+      {
+        en: 'HAS & MPEG-DASH',
+        fa: 'استریمینگ تطبیقی مبتنی بر HTTP',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'روش مرسوم پخش ویدیو در اینترنت (مثل یوتیوب/نتفلیکس) که ویدیو را به قطعات چندثانیه‌ای (Segment) تقسیم می‌کند و کلاینت آن‌ها را با HTTP درخواست می‌دهد.',
+        role: 'مقاله توضیح می‌دهد که تقسیم‌بندی درشت (Coarse Segmenting) و الگوی درخواست-پاسخ کلاینت (Client-Pull) در HAS برای داده‌های ریزدانه و تعاملی 3DGS تاخیر بالایی ایجاد می‌کند.',
+        example: 'سیستم‌های پیشین مثل LTS از کاشی‌های مکانی روی DASH استفاده می‌کردند اما همچنان درگیر محدودیت‌های TCP بودند.',
+        module: 3
+      },
+      {
+        en: 'Head-of-Line (HOL) Blocking',
+        fa: 'انسداد سر صف',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'پدیده‌ای در TCP که اگر یک بسته شبکه گم شود، تمام بسته‌های بعدی (حتی اگر سالم رسیده باشند) باید منتظر ارسال مجدد آن یک بسته بمانند.',
+        role: 'مشکل اصلی انتقال 3DGS روی TCP است که باعث فریز شدن یا تاخیر شدید در رندر صحنه سه‌بعدی می‌شود. MoQSplat با نگاشت هر Subgroup به یک جریان مستقل QUIC، این مشکل را در سطح اتصال حذف می‌کند.',
+        example: 'در مدل ۳ می‌توانید با زدن دکمه گم‌شدن بسته، قفل‌شدن کامل صف در TCP را ببینید.',
+        module: 3
+      },
+      {
+        en: 'QUIC & HTTP/3',
+        fa: 'پروتکل انتقال QUIC',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'پروتکل انتقال مدرن مبتنی بر UDP که از چند جریان موازی و مستقل (Multiplexed Streams) در یک اتصال پشتیبانی می‌کند.',
+        role: 'بستر زیرین MoQ است. اگر بسته‌ای در جریان لایه تقویتی EL2 گم شود، جریان لایه پایه BL بدون هیچ توقفی به دست کاربر می‌رسد.',
+        example: 'هر Subgroup در MoQSplat به یک جریان مستقل QUIC نگاشت می‌شود.',
+        module: 3
+      },
+      {
+        en: 'Media over QUIC (MoQ)',
+        fa: 'رسانه روی QUIC',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'استاندارد در حال تدوین IETF برای انتقال رسانه‌های تعاملی و کم‌تاخیر با معماری انتشار/اشتراک (Pub/Sub) و ساختار سلسله‌مراتبی.',
+        role: 'ستون فقرات معماری MoQSplat است که نگاشت طبیعی میان نواحی مکانی/لایه‌های کیفیت 3DGS و جریان‌های اولویت‌دار شبکه فراهم می‌کند.',
+        example: 'مقاله از کتابخانه Rust به نام moq-lite استفاده کرده و لایه Subgroup را به آن اضافه نموده است.',
+        module: 2
+      },
+      {
+        en: 'Publish-Subscribe (Pub/Sub)',
+        fa: 'معماری انتشار / اشتراک',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'الگویی که در آن تولیدکننده (Publisher) محتوا را منتشر می‌کند و مصرف‌کنندگان (Subscribers) فقط به بخش‌هایی که نیاز دارند مشترک می‌شوند.',
+        role: 'باعث می‌شود ناشر و رله نیازی به نگهداری وضعیت تک‌تک کاربران نداشته باشند و سیستم به راحتی برای چند کاربر مقیاس‌پذیر شود.',
+        example: 'مشترک فقط به Trackهایی که در میدان دید او هستند مشترک (Subscribe) می‌شود.',
+        module: 3
+      },
+      {
+        en: 'Track',
+        fa: 'تِرَک (ناحیه مکانی)',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'درشت‌ترین سطح سلسله‌مراتب MoQ؛ در MoQSplat کل صحنه سه‌بعدی به چند جعبه/ناحیه مکانی غیرهم‌پوشان تقسیم می‌شود که هرکدام یک Track است.',
+        role: 'به مشترک اجازه می‌دهد در محیط‌های بزرگ فقط نواحی حاضر در میدان دید خود را دریافت کند. (نکته مهم برای نقد: در نمونه اولیه مقاله فقط از ۱ Track استفاده شده است!)',
+        example: 'در شکل ۲(b) مقاله، اتاق به ۴ ناحیه مکانی T1 تا T4 تقسیم شده است.',
+        module: 2
+      },
+      {
+        en: 'Group',
+        fa: 'گروه (خوشه معنایی)',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'سطح دوم سلسله‌مراتب؛ مجموعه‌ای از اسپلت‌ها که یک شیء یا چند شیء نزدیک و مرتبط معنایی (مثل نیمکت و دوچرخه) را تشکیل می‌دهند.',
+        role: 'جلوگیری از بریده‌شدن یک شیء واحد میان دو بخش مختلف در زمان استریم مستقل که باعث خطاهای بصری (Artifacts) می‌شود.',
+        example: 'در ارزیابی مقاله، خوشه Bench-Bicycle به‌عنوان یک Group معنایی استخراج شده است.',
+        module: 2
+      },
+      {
+        en: 'Subgroup',
+        fa: 'زیرگروه (لایه کیفیت)',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'سطح سوم سلسله‌مراتب؛ هر Group به چند لایه کیفیت تدریجی (BL و EL1 تا EL4) تقسیم می‌شود که هرکدام یک Subgroup و یک جریان مستقل QUIC است.',
+        role: 'امکان انتقال تدریجی (Progressive) و تغییر اولویت لایه‌ها را بدون انسداد سر صف فراهم می‌کند. هر Subgroup در آزمایش ۲۰٪ کل اسپلت‌ها را شامل می‌شود.',
+        example: 'ترکیب BL+EL1+EL2 سطح کیفیت Q2 را می‌سازد.',
+        module: 2
+      },
+      {
+        en: 'Object',
+        fa: 'شیء (واحد انتقال شبکه)',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'ریزترین سطح سلسله‌مراتب MoQ؛ بسته‌های داده‌ای که ویژگی‌های واقعی اسپلت‌های گوسین (مختصات، کدری، SH) را حمل می‌کنند.',
+        role: 'واحدهایی که روی جریان QUIC هر Subgroup ارسال شده و در سمت مشترک برای رندر بازگشایی می‌شوند.',
+        example: 'وقتی تمام Objectهای یک Subgroup دریافت شوند، وضعیت آن در مشترک به CACHED تغییر می‌کند.',
+        module: 2
+      },
+      {
+        en: 'Manifest / Catalog',
+        fa: 'مانیفست / کاتالوگ',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'فایل فهرست (در قالب JSON) که نقشه کل صحنه شامل شناسه‌های Track، جعبه‌های مرزی (Bounding Volumes)، مرکز ثقل سه‌بعدی Groupها و سطوح Subgroup را شرح می‌دهد.',
+        role: 'در ابتدای نشست به‌عنوان یک Track اختصاصی MoQ توسط ناشر منتشر می‌شود تا مشترک بتواند بر اساس آن، میدان دید و ΔP را محاسبه کند.',
+        example: 'در مدل ۲ می‌توانید ساختار درختی Manifest مقاله را به‌صورت تعاملی ببینید.',
+        module: 2
+      },
+      {
+        en: 'Publisher',
+        fa: 'ناشر',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'سرور آماده‌سازی محتوا که پیش‌پردازش آفلاین (تشخیص شیء، خوشه‌بندی، ساخت لایه‌های کیفیت) را انجام داده و محتوا و Manifest را به Relay منتشر می‌کند.',
+        role: 'اولویت‌های پایه و ایستا (۰ برای BL و اعداد بزرگ‌تر برای ELها) را تعیین می‌کند اما درگیر مدیریت پویای کاربران در زمان اجرا نمی‌شود.',
+        example: 'در پیاده‌سازی مقاله، ناشر با Python نوشته شده و از طریق ctypes به moq-lite (Rust) متصل است.',
+        module: 3
+      },
+      {
+        en: 'Relay (Stateless & Content-Agnostic)',
+        fa: 'رله (بدون وضعیت و بی‌اطلاع از محتوا)',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'گره میانی شبکه (مثل سرور CDN) که بسته‌های MoQ را کش و فوروارد می‌کند، بدون اینکه بداند محتوا 3DGS است یا وضعیت میدان دید کاربران را نگه دارد.',
+        role: 'فقط بر اساس اولویت‌های ارسالی مشترک (و اولویت ناشر به‌عنوان Tie-breaker) جریان‌های QUIC را زمان‌بندی می‌کند و بار ناشر را کاهش می‌دهد.',
+        example: 'در نمونه اولیه از moq-relay (نسخه مرجع Rust) استفاده شده است.',
+        module: 3
+      },
+      {
+        en: 'Subscriber',
+        fa: 'مشترک (کلاینت)',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'دستگاه کاربر (مثل هدست VR یا کامپیوتر) که هم رندر سه‌بعدی (با PyTorch و gsplat) را انجام می‌دهد و هم مغز متفکر تطبیق کیفیت است.',
+        role: 'در یک حلقه هر ۱۰۰ میلی‌ثانیه، موقعیت 6-DoF را می‌خواند، ΔP را حساب می‌کند، پیام‌های SUBSCRIBE/UPDATE می‌فرستد و حافظه VRAM/RAM را مدیریت می‌کند.',
+        example: 'مشترک برای هر Subgroup یک ماشین حالت (MISSING, DOWNLOADING, CACHED) نگه می‌دارد.',
+        module: 4
+      },
+      {
+        en: '6-DoF & Viewport Frustum',
+        fa: 'شش درجه آزادی و هرم دید',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: '6-DoF یعنی حرکت آزادانه دوربین در ۳ محور مکانی (X,Y,Z) و ۳ زاویه چرخش (Yaw, Pitch, Roll). هرم دید (Frustum) همان حجمی است که دوربین در لحظه می‌بیند.',
+        role: 'مشترک فقط به Trackهایی مشترک می‌شود که با هرم دید تقاطع دارند و اشیاء داخل هرم دید اولویت بالاتری می‌گیرند.',
+        example: 'در مدل ۴ می‌توانید هرم دید آبی‌رنگ را بچرخانید و تغییر اولویت اشیاء را ببینید.',
+        module: 4
+      },
+      {
+        en: 'Foveal Alignment & ΔP',
+        fa: 'هم‌راستایی دید مرکزی و امتیاز اولویت',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'اشیایی که دقیقاً روبه‌روی مرکز نگاه کاربر (زاویه θ نزدیک به صفر، پس cos θ ≈ 1) و نزدیک‌تر به او هستند، امتیاز ΔP بالاتری می‌گیرند.',
+        role: 'فرمول اصلی زمان‌بندی در معادله (۱) مقاله است که جایگزین الگوریتم‌های ABR در ویدیوی دوبعدی می‌شود. در MoQ عدد اولویت از ۰ (بالاترین) تا ۲۵۵ است.',
+        example: 'ΔP = W_d · max(0, 1 - min(D, D_max)/D_max) + W_a · max(0, cos θ)',
+        module: 4
+      },
+      {
+        en: 'SUBSCRIBE & SUBSCRIBE_UPDATE',
+        fa: 'پیام‌های اشتراک و به‌روزرسانی اولویت',
+        cat: 'network',
+        catLabel: 'شبکه و MoQ',
+        simple: 'دستورهای کنترلی در پروتکل MoQ که از مشترک به سمت رله ارسال می‌شوند.',
+        role: 'اگر Subgroup در وضعیت MISSING باشد، SUBSCRIBE فرستاده می‌شود. اگر در حال DOWNLOADING باشد و کاربر سرش را بچرخاند، SUBSCRIBE_UPDATE اولویت را بدون قطع اتصال روی خط تغییر می‌دهد.',
+        example: 'تغییر اولویت آنی بدون نیاز به برقراری مجدد اتصال QUIC.',
+        module: 4
+      },
+      {
+        en: 'YOLOv26x, Merge Voting & DBSCAN',
+        fa: 'تشخیص شیء، ادغام چندزاویه و خوشه‌بندی',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'خط لوله پیش‌پردازش آفلاین ناشر: از N زاویه عکس می‌گیرد، با YOLOv26x اشیاء را پیدا می‌کند، با Merge Voting (IoU سه‌بعدی) جعبه‌های تکراری را ادغام می‌کند و با DBSCAN آن‌ها را به Groupها خوشه‌بندی می‌کند.',
+        role: 'ساخت Groupهای معنایی با پیچیدگی آفلاین O(N·T_YOLO) + O(M log M) که هیچ تاخیری در زمان استریم ایجاد نمی‌کند.',
+        example: 'تشخیص یک دوچرخه از چند زاویه مختلف و ادغام همه اسپلت‌های آن در یک خوشه واحد.',
+        module: 2
+      },
+      {
+        en: 'Opacity vs. Scale Pruning',
+        fa: 'هرس مبتنی بر شفافیت در برابر مقیاس',
+        cat: 'eval',
+        catLabel: 'ارزیابی و آزمایش',
+        simple: 'دو روش برای انتخاب اینکه کدام ۲۰٪ از اسپلت‌ها مهم‌ترند و باید زودتر (در BL و EL1) فرستاده شوند: بر اساس کدری بیشتر یا اندازه بزرگ‌تر.',
+        role: 'آزمایش اصلی مقاله (شکل ۳ و ۴) نشان می‌دهد هرس بر اساس شفافیت (Opacity) کیفیت ادراکی بسیار بالاتری با همان تعداد اسپلت ایجاد می‌کند.',
+        example: 'در Q1 (۴۰٪ اسپلت‌ها)، روش Opacity به VMAF≈76 می‌رسد در حالی که روش Scale تنها VMAF≈40 دارد.',
+        module: 5
+      },
+      {
+        en: 'Watermark-Based Memory Swapping',
+        fa: 'جابه‌جایی حافظه مبتنی بر آستانه (VRAM/RAM)',
+        cat: 'arch',
+        catLabel: 'معماری و الگوریتم',
+        simple: 'مدیریت دوطبقه حافظه در کلاینت: وقتی مصرف حافظه کارت گرافیک (VRAM) از آستانه ۰.۹×M_max رد شود، لایه‌های تقویتی کم‌اولویت به RAM منتقل می‌شوند.',
+        role: 'لایه پایه (BL) هرگز از VRAM حذف نمی‌شود تا صحنه ناپدید نشود؛ اگر کاربر دوباره به شیء نگاه کند، داده‌ها از RAM به VRAM برمی‌گردند بدون نیاز به دانلود مجدد از شبکه.',
+        example: 'کاهش ترافیک تکراری شبکه و جلوگیری از کرش حافظه GPU.',
+        module: 4
+      },
+      {
+        en: 'VMAF & Mip-NeRF360 (Bicycle)',
+        fa: 'معیار کیفیت VMAF و دیتاست آزمایش',
+        cat: 'eval',
+        catLabel: 'ارزیابی و آزمایش',
+        simple: 'VMAF معیار استاندارد ارزیابی کیفیت بصری ادراکی (از ۰ تا ۱۰۰) است. صحنه Bicycle از دیتاست معروف Mip-NeRF360 برای آزمایش انتخاب شده است.',
+        role: 'دوربین به مدت ۱۰ ثانیه با نرخ ۳۰ فریم (۳۰۰ فریم) در زاویه ±۹۰ درجه دور خوشه Bench-Bicycle چرخیده و کیفیت مدل‌های هرس‌شده نسبت به مدل کامل با VMAF سنجیده شده است.',
+        example: 'در جدول ۱، انتقال همین صحنه در ۴ پهنای باند ۱۰، ۳۰، ۵۰ و ۱۰۰ مگابیت بررسی شده است.',
+        module: 5
+      }
+    ];
+
+    // =========================================================================
+    // 3. REPORT WRITING MAP DATA (6 REQUIRED SECTIONS)
+    // =========================================================================
+    const REPORT_SECTIONS = [
+      {
+        num: 1,
+        title: '۱. بیان مسئله (Problem Statement)',
+        subtitle: 'تعریف مسئله انتقال سه‌بعدی، انگیزه پژوهش و محدودیت HTTP/TCP',
+        points: [
+          '<strong>چالش حجم 3DGS:</strong> هرچند 3DGS رندر بلادرنگ و فوتورئالیستیک ارائه می‌دهد، استفاده از هارمونیک‌های کروی (SH) تا درجه ۳ (۴۵ پارامتر برای هر اسپلت) و وجود میلیون‌ها اسپلت، حجم یک صحنه را به چندین گیگابایت می‌رساند.',
+          '<strong>محدودیت روش‌های متداول (HAS / MPEG-DASH روی TCP):</strong> اولاً <em>انسداد سر صف (HOL Blocking)</em> در TCP باعث می‌شود گم‌شدن یک بسته کل انتقال را متوقف کند؛ ثانیاً تقسیم‌بندی درشت (Coarse Segmenting) و الگوی درخواست-پاسخ کلاینت (Client-Pull) حتی روی HTTP/3 تاخیر تعاملی را بالا می‌برد و برای داده‌های ریزدانه 3DGS مناسب نیست.',
+          '<strong>انگیزه:</strong> نیاز به استریمینگ کم‌تاخیر، تدریجی و تطبیق‌پذیر با میدان دید 6-DoF برای کاربردهایی مثل VR Telepresence و دوقلوهای دیجیتال (Digital Twins).'
+        ]
+      },
+      {
+        num: 2,
+        title: '۲. پیش‌زمینه و دستاوردهای اصلی (Background & Contributions)',
+        subtitle: 'مفاهیم ضروری + سهم علمی مقاله و تفاوت با کارهای پیشین',
+        points: [
+          '<strong>مفاهیم کلیدی:</strong> 3DGS (بیضی‌گون‌های صریح در برابر NeRF)، انتقال تدریجی (لایه پایه BL + لایه‌های تقویتی EL)، پروتکل MoQ (استاندارد IETF مبتنی بر Pub/Sub و QUIC) و تطبیق با میدان دید (Viewport Adaptation).',
+          '<strong>تفاوت با کارهای پیشین:</strong> سیستم‌هایی مثل LapisGS، LTS و L3GS از ساختارهای مبتنی بر HTTP/DASH یا TCP استفاده می‌کردند. کارهای پیشین MoQ نیز فقط روی Point Cloud بودند و ویژگی‌های خاص 3DGS (مقیاس ناهمسانگرد، شفافیت و SH) را پوشش نمی‌دادند.',
+          '<strong>۳ سهم علمی (Contributions) مقاله:</strong> (۱) نگاشت 3DGS به سلسله‌مراتب ۴سطحی MoQ؛ (۲) مدل تطبیق کاملاً بدون وضعیت و مشترک‌محور (Stateless Subscriber-Driven) بر اساس فاصله و هم‌راستایی دید مرکزی؛ (۳) پیاده‌سازی نمونه اولیه End-to-End با Python، moq-lite (Rust) و gsplat (PyTorch).'
+        ]
+      },
+      {
+        num: 3,
+        title: '۳. روش پیشنهادی (Proposed Method)',
+        subtitle: 'نقش اجزا، سلسله‌مراتب ۴سطحی و سازوکار اولویت‌بندی ΔP',
+        points: [
+          '<strong>نقش ۳ جزء معماری (Fig. 1):</strong> <em>Publisher</em> (پیش‌پردازش آفلاین با YOLOv26x، ادغام چندزاویه با 3D IoU، خوشه‌بندی DBSCAN، انتشار Manifest و اولویت پایه)؛ <em>Relay</em> (کاملاً بی‌اطلاع از محتوا و بدون وضعیت کلاینت، فقط فوروارد و کش)؛ <em>Subscriber</em> (تعیین پویای اولویت‌ها، ماشین حالت MISSING/DOWNLOADING/CACHED و مدیریت حافظه VRAM/RAM با آستانه ۰.۹×M_max).',
+          '<strong>سلسله‌مراتب ۴سطحی (Fig. 2):</strong> Track (ناحیه مکانی) ← Group (خوشه معنایی اشیاء) ← Subgroup (لایه کیفیت، هرکدام روی یک جریان مستقل QUIC) ← Object (اسپلت‌ها). دو روش ساخت Subgroup: اکتشافی هندسی مستقل (هرس شفافیت/مقیاس) و تفکیک وابسته ویژگی‌ها (SH درجه ۰ در BL و درجات بالاتر در EL).',
+          '<strong>فرمول اولویت‌بندی (معادله ۱):</strong> در حلقه ۱۰۰ میلی‌ثانیه‌ای: <span class="ltr font-mono text-cyan-300">ΔP = W_d · max(0, 1 - min(D, D_max)/D_max) + W_a · max(0, cos θ)</span>. ارسال <span class="ltr font-mono text-amber-300">SUBSCRIBE_UPDATE</span> برای تغییر اولویت (بازه ۰ تا ۲۵۵؛ ۰ بالاترین) بدون قطع اتصال.'
+        ]
+      },
+      {
+        num: 4,
+        title: '۴. ارزیابی و تحلیل نتایج (Evaluation & Analysis)',
+        subtitle: 'دیتاست، معیارها، تحلیل Fig. 3 & 4 و Table I با اعداد دقیق',
+        points: [
+          '<strong>تنظیمات آزمایش:</strong> صحنه <em>Bicycle</em> از دیتاست <em>Mip-NeRF360</em> (خوشه Bench-Bicycle). معیار کیفیت: <em>VMAF</em> روی ویدیوی ۱۰ ثانیه‌ای با ۳۰ فریم (۳۰۰ فریم) در چرخش ±۹۰ درجه افقی. سخت‌افزار ناشر: Intel Xeon Gold 5218 و دو GPU مدل NVIDIA Quadro GV100.',
+          '<strong>تحلیل Fig. 3 و Fig. 4 (چرا شفافیت بهتر از مقیاس است؟):</strong> هر لایه ۲۰٪ اسپلت‌ها را دارد. در هرس مبتنی بر <em>شفافیت (Opacity)</em>، اسپلت‌های کدرتر که بیشترین سهم را در ساختار بصری و پوشاندن حفره‌ها دارند زودتر ارسال می‌شوند؛ در نتیجه در Q0 به VMAF≈42، در Q1 به ~76 و در Q2 (۶۰٪ اسپلت‌ها) به اشباع VMAF≈100 می‌رسد. اما هرس <em>مقیاس (Scale)</em> در Q1 حدود ۴۰ و در Q2 حدود ۵۶ است زیرا اسپلت‌های بزرگ ولی نیمه‌شفاف سهم بصری کمتری دارند.',
+          '<strong>تحلیل Table I (اثر ظرفیت لینک):</strong> در 10 Mbps (397 Subgroup، 37.4 MB، 224,710 اسپلت: صحنه پایه و قابل رندر)؛ در 30 Mbps (2,432 Subgroup، 337.8 MB، 1,400,909 اسپلت: جهش بزرگ)؛ در 50 Mbps (2,628 Subgroup، 363.2 MB، 1,491,950 اسپلت)؛ در 100 Mbps (2,853 Subgroup، 390.6 MB، 1,512,214 اسپلت: بهبود ناچیز با وجود دوبرابر شدن پهنای باند).'
+        ]
+      },
+      {
+        num: 5,
+        title: '۵. نقد و مسیرهای پژوهشی آینده (Critique & Future Work)',
+        subtitle: 'حداقل ۳ نقطه قوت، ۳ محدودیت مستدل و ۲ مسیر پژوهشی',
+        points: [
+          '<strong>نقاط قوت (۳ مورد):</strong> (۱) حذف HOL Blocking در سطح اتصال با نگاشت Subgroup به جریان‌های مستقل QUIC؛ (۲) معماری Stateless در ناشر و رله که مقیاس‌پذیری طبیعی برای چند مشترک فراهم می‌کند؛ (۳) پیش‌پردازش معنایی کاملاً آفلاین و مدیریت حافظه VRAM/RAM با حفظ لایه پایه BL.',
+          '<strong>محدودیت‌های مستدل (۳+ مورد):</strong> (۱) نمونه اولیه فقط <em>تک‌تِرَک (Single-Track)</em> است و پارتیشن‌بندی چندتِرَکی (Multi-Track) در عمل ارزیابی نشده؛ (۲) نبود فشرده‌سازی 3DGS (ارسال آرایه خام float32 که پهنای باند زیادی مصرف می‌کند)؛ (۳) ارزیابی مقدماتی و ناکافی: تنها یک صحنه ایستا (Bicycle)، تک‌مشترک، بدون مقایسه با baselineهایی مثل DASH/L3GS، بدون آزمایش در شبکه متغیر (Packet Loss/Jitter) و بدون گزارش تاخیر یا FPS.',
+          '<strong>مسیرهای پژوهشی آینده (۲+ مورد):</strong> (۱) طراحی الگوریتم‌های پیشرفته زمان‌بندی آگاه از میدان دید (3D-ABR) تحت شبکه‌های متغیر و حرکت سریع سر با پیش‌بینی مسیر (Trajectory Prediction)؛ (۲) ترکیب MoQSplat با کدک‌های فشرده‌سازی 3DGS و ارزیابی چندمشترکه (Multi-Subscriber) با اولویت‌های متضاد روی Relay؛ (۳) پشتیبانی از صحنه‌های پویا (4DGS / Dynamic Scenes).'
+        ]
+      },
+      {
+        num: 6,
+        title: '۶. منابع با سبک استاندارد IEEE',
+        subtitle: 'ارجاع دقیق به مقاله اصلی و منابع کلیدی مرتبط',
+        points: [
+          '<div class="formula-box text-xs">[1] E. Artioli, M. Ghafari, M. T. Islam, F. Tashtarian, C. Rothenberg, and C. Timmerer, "MoQSplat: Adaptive Progressive Streaming of 3D Gaussian Splatting via MoQ," in Proc. IEEE Int. Workshop Multimedia Signal Process. (MMSP), Istanbul, Turkey, Sep. 2026.</div>',
+          '<div class="formula-box text-xs">[2] B. Kerbl, G. Kopanas, T. Leimkühler, and G. Drettakis, "3D Gaussian Splatting for Real-Time Radiance Field Rendering," ACM Trans. Graph., vol. 42, no. 4, 2023.</div>',
+          '<div class="formula-box text-xs">[3] S. Nandakumar et al., "Media over QUIC Transport," IETF Internet-Draft draft-ietf-moq-transport-18, May 2026.</div>'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. UI NAVIGATION & RENDERING HELPERS
+    // =========================================================================
+    function switchMainTab(tab) {
+      activeTab = tab;
+      ['lab', 'glossary', 'report'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          if (t !== 'lab') view.classList.add('flex');
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-300');
+        } else {
+          view.classList.add('hidden');
+          view.classList.remove('flex');
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      if (tab === 'lab') {
+        setTimeout(onWindowResize, 50);
+      }
+    }
+
+    function renderModuleList() {
+      const container = document.getElementById('module-list');
+      container.innerHTML = MODULES.map(m => `
+        <button onclick="loadModule(${m.id})"
+          class="w-full text-right px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+            m.id === currentModuleId
+              ? 'module-active text-white border-cyan-400/50'
+              : 'bg-slate-900/50 hover:bg-slate-800/70 text-slate-300 border-slate-800/80'
+          }">
+          <span class="text-xs font-semibold">${m.shortTitle}</span>
+          <span class="text-[10px] font-mono ltr px-1.5 py-0.5 rounded bg-slate-950/70 text-cyan-400">${m.badge}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      const btn = document.getElementById('btn-toggle-labels');
+      btn.textContent = showLabels ? '🏷️ برچسب‌ها: روشن' : '🏷️ برچسب‌ها: خاموش';
+      document.getElementById('labels-layer').style.display = showLabels ? 'block' : 'none';
+    }
+
+    function resetCamera() {
+      const presets = {
+        1: { theta: 0.65, phi: 1.15, radius: 9.5, look: [0, 0.2, 0] },
+        2: { theta: 0.72, phi: 1.08, radius: 13.5, look: [0, 0.3, 0] },
+        3: { theta: 0.0,  phi: 1.18, radius: 13.5, look: [0, 0.2, 0] },
+        4: { theta: 0.55, phi: 0.95, radius: 14.5, look: [0, 0, -1.5] },
+        5: { theta: 0.0,  phi: 1.18, radius: 12.0, look: [0, 0.3, 0] }
+      };
+      const p = presets[currentModuleId] || presets[1];
+      orbit.targetTheta = p.theta;
+      orbit.targetPhi = p.phi;
+      orbit.targetRadius = p.radius;
+      orbit.targetLookAt.set(p.look[0], p.look[1], p.look[2]);
+    }
+
+    // =========================================================================
+    // 5. THREE.JS CORE INITIALIZATION & ORBIT CONTROLS
+    // =========================================================================
+    function initThree() {
+      const wrap = document.getElementById('viewport-canvas-wrap');
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x070b14, 0.022);
+
+      camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 150);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xcbd5e1, 0.65);
+      scene.add(ambient);
+
+      const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 0.9);
+      dirLight1.position.set(10, 14, 10);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x818cf8, 0.6);
+      dirLight2.position.set(-10, 6, -8);
+      scene.add(dirLight2);
+
+      // Subtle Ground Grid
+      const grid = new THREE.GridHelper(28, 28, 0x1e293b, 0x0f172a);
+      grid.position.y = -2.2;
+      scene.add(grid);
+
+      // Custom Pointer / Touch Orbit Events
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', e => {
+        orbit.isDragging = true;
+        orbit.prevX = e.clientX;
+        orbit.prevY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { orbit.isDragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!orbit.isDragging) return;
+        const dx = e.clientX - orbit.prevX;
+        const dy = e.clientY - orbit.prevY;
+        orbit.prevX = e.clientX;
+        orbit.prevY = e.clientY;
+        orbit.targetTheta -= dx * 0.008;
+        orbit.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, orbit.targetPhi - dy * 0.008));
+      });
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        orbit.targetRadius = Math.max(4, Math.min(26, orbit.targetRadius + e.deltaY * 0.01));
+      }, { passive: false });
+
+      // Touch support
+      dom.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          orbit.isDragging = true;
+          orbit.prevX = e.touches[0].clientX;
+          orbit.prevY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      dom.addEventListener('touchend', () => { orbit.isDragging = false; });
+      dom.addEventListener('touchmove', e => {
+        if (!orbit.isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - orbit.prevX;
+        const dy = e.touches[0].clientY - orbit.prevY;
+        orbit.prevX = e.touches[0].clientX;
+        orbit.prevY = e.touches[0].clientY;
+        orbit.targetTheta -= dx * 0.009;
+        orbit.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, orbit.targetPhi - dy * 0.009));
+      }, { passive: true });
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      const wrap = document.getElementById('viewport-canvas-wrap');
+      if (!wrap || !renderer || !camera) return;
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function clearCurrentScene() {
+      if (sceneGroup) {
+        scene.remove(sceneGroup);
+        sceneGroup.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+      sceneGroup = new THREE.Group();
+      scene.add(sceneGroup);
+
+      // Clear HTML 3D labels
+      floatingLabels = [];
+      document.getElementById('labels-layer').innerHTML = '';
+    }
+
+    function add3DLabel(text, vec3, colorClass = 'border-cyan-400/50 text-slate-100') {
+      const el = document.createElement('div');
+      el.className = `label-3d ${colorClass}`;
+      el.innerHTML = text;
+      document.getElementById('labels-layer').appendChild(el);
+      const item = { el, pos: vec3.clone() };
+      floatingLabels.push(item);
+      return item;
+    }
+
+    function update3DLabels() {
+      if (!showLabels) return;
+      const wrap = document.getElementById('viewport-canvas-wrap');
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+
+      floatingLabels.forEach(item => {
+        const v = item.pos.clone().project(camera);
+        if (v.z > 1) {
+          item.el.style.opacity = '0';
+        } else {
+          item.el.style.opacity = '1';
+          const x = (v.x * 0.5 + 0.5) * w;
+          const y = (-v.y * 0.5 + 0.5) * h;
+          item.el.style.left = `${x}px`;
+          item.el.style.top = `${y}px`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. MODULE BUILDERS (5 INTERACTIVE 3D SCENES)
+    // =========================================================================
+    let moduleUpdateFn = null;
+
+    function loadModule(id) {
+      currentModuleId = id;
+      renderModuleList();
+
+      const meta = MODULES.find(m => m.id === id);
+      document.getElementById('panel-module-title').textContent = meta.title;
+      document.getElementById('panel-module-badge').textContent = meta.badge;
+      document.getElementById('panel-module-desc').textContent = meta.desc;
+      document.getElementById('viewport-status').textContent = meta.shortTitle;
+      document.getElementById('viewport-hint').textContent = meta.hint;
+
+      const dash = document.getElementById('viewport-dashboard');
+      dash.classList.add('hidden');
+      dash.innerHTML = '';
+
+      clearCurrentScene();
+      moduleUpdateFn = null;
+      resetCamera();
+
+      if (id === 1) buildModule1();
+      else if (id === 2) buildModule2();
+      else if (id === 3) buildModule3();
+      else if (id === 4) buildModule4();
+      else if (id === 5) buildModule5();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 1: 3DGS & SPHERICAL HARMONICS (SH)
+    // -------------------------------------------------------------------------
+    function buildModule1() {
+      const controlsDiv = document.getElementById('module-controls');
+      controlsDiv.innerHTML = `
+        <div class="flex gap-2">
+          <button onclick="setMod1Mode('3dgs')" id="m1-btn-3dgs" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${mod1State.mode==='3dgs' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-400'}">
+            3DGS (بیضی‌گون ناهمسانگرد)
+          </button>
+          <button onclick="setMod1Mode('pc')" id="m1-btn-pc" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${mod1State.mode==='pc' ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200' : 'bg-slate-900 border-slate-700 text-slate-400'}">
+            Point Cloud (نقاط ایزوتروپیک)
+          </button>
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">شفافیت (Opacity α)</span>
+            <span id="m1-val-op" class="font-mono ltr text-cyan-300">${mod1State.opacity.toFixed(2)}</span>
+          </div>
+          <input type="range" min="0.15" max="1" step="0.05" value="${mod1State.opacity}" class="w-full"
+            oninput="mod1State.opacity=parseFloat(this.value); document.getElementById('m1-val-op').textContent=mod1State.opacity.toFixed(2);">
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">مقیاس ناهمسانگرد (Anisotropic Scale)</span>
+            <span id="m1-val-sc" class="font-mono ltr text-cyan-300">${mod1State.aniso.toFixed(1)}x</span>
+          </div>
+          <input type="range" min="0.4" max="2.0" step="0.1" value="${mod1State.aniso}" class="w-full"
+            oninput="mod1State.aniso=parseFloat(this.value); document.getElementById('m1-val-sc').textContent=mod1State.aniso.toFixed(1)+'x';">
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">درجه هارمونیک کروی (SH Degree)</span>
+            <span id="m1-val-sh" class="font-mono ltr text-amber-300">${mod1State.shDegree === 0 ? '0 (Diffuse)' : '3 (45 params)'}</span>
+          </div>
+          <input type="range" min="0" max="3" step="3" value="${mod1State.shDegree}" class="w-full"
+            oninput="mod1State.shDegree=parseInt(this.value); document.getElementById('m1-val-sh').textContent=mod1State.shDegree===0?'0 (Diffuse)':'3 (45 params)';">
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] leading-5 text-slate-300">
+          <strong class="text-cyan-300">نکته کلیدی مقاله:</strong> هر اسپلت با SH درجه ۳ دارای <span class="ltr font-mono text-amber-300">45</span> ضریب رنگ وابسته به زاویه دید است. همین موضوع باعث می‌شود صحنه‌های 3DGS چندین گیگابایت حجم داشته باشند.
+        </div>
+      `;
+
+      // Hero Gaussian Splat in the center
+      const heroGeo = new THREE.SphereGeometry(1, 32, 32);
+      const heroMat = new THREE.MeshPhysicalMaterial({
+        color: 0x22d3ee,
+        emissive: 0x0e7490,
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+        metalness: 0.15,
+        transparent: true,
+        opacity: mod1State.opacity
+      });
+      const heroMesh = new THREE.Mesh(heroGeo, heroMat);
+      heroMesh.position.set(0, 0.5, 0);
+      sceneGroup.add(heroMesh);
+
+      // Soft outer halo for Gaussian falloff
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.18,
+        wireframe: true
+      });
+      const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(1.18, 16, 16), haloMat);
+      heroMesh.add(haloMesh);
+
+      // 3 Principal Axes on Hero Splat
+      const axesHelper = new THREE.AxesHelper(2.2);
+      heroMesh.add(axesHelper);
+
+      add3DLabel('Hero 3D Gaussian Splat (SH + Anisotropic)', new THREE.Vector3(0, 2.3, 0), 'border-cyan-400 text-cyan-200');
+      add3DLabel('محورهای مقیاس ناهمسانگرد (X, Y, Z)', new THREE.Vector3(2.2, 0.6, 0), 'border-amber-400/60 text-amber-200');
+
+      // Surrounding stylized cloud of splats forming a bench/bicycle-like silhouette
+      const splats = [];
+      const sGeo = new THREE.SphereGeometry(0.22, 12, 12);
+      const colors = [0x38bdf8, 0x818cf8, 0x34d399, 0xfbbf24, 0xf472b6];
+
+      for (let i = 0; i < 85; i++) {
+        const angle = (i / 85) * Math.PI * 2;
+        const ring = 2.6 + (i % 5) * 0.45;
+        const x = Math.cos(angle) * ring + (Math.sin(i * 3) * 0.4);
+        const y = -0.7 + Math.sin(i * 1.7) * 1.1;
+        const z = Math.sin(angle) * ring * 0.65 + (Math.cos(i * 2) * 0.3);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: colors[i % colors.length],
+          transparent: true,
+          opacity: 0.65,
+          roughness: 0.35
+        });
+        const m = new THREE.Mesh(sGeo, mat);
+        m.position.set(x, y, z);
+        m.rotation.set(i * 0.3, i * 0.5, i * 0.2);
+        const baseScale = new THREE.Vector3(
+          0.6 + (i % 4) * 0.45,
+          0.35 + (i % 3) * 0.2,
+          0.5 + ((i + 1) % 3) * 0.35
+        );
+        m.userData = { baseScale, baseColor: new THREE.Color(colors[i % colors.length]) };
+        sceneGroup.add(m);
+        splats.push(m);
+      }
+
+      moduleUpdateFn = (t) => {
+        const isPC = mod1State.mode === 'pc';
+        // Update hero scale
+        if (isPC) {
+          heroMesh.scale.set(0.45, 0.45, 0.45);
+          haloMesh.visible = false;
+        } else {
+          heroMesh.scale.set(1.65 * mod1State.aniso, 0.72 * mod1State.aniso, 1.05 * mod1State.aniso);
+          haloMesh.visible = true;
+        }
+        heroMat.opacity = mod1State.opacity;
+
+        // View-dependent SH shimmer based on camera azimuth angle
+        if (mod1State.shDegree === 3) {
+          const hueShift = (Math.sin(orbit.theta * 1.5) * 0.14 + 0.55) % 1;
+          heroMat.color.setHSL(hueShift, 0.85, 0.55);
+          heroMat.emissive.setHSL((hueShift + 0.08) % 1, 0.8, 0.25);
+        } else {
+          heroMat.color.setHex(0x22d3ee);
+          heroMat.emissive.setHex(0x083344);
+        }
+
+        // Update surrounding splats
+        splats.forEach((m, idx) => {
+          m.material.opacity = Math.max(0.15, mod1State.opacity * 0.85);
+          if (isPC) {
+            m.scale.set(0.35, 0.35, 0.35);
+          } else {
+            m.scale.copy(m.userData.baseScale).multiplyScalar(mod1State.aniso * 0.85);
+          }
+          if (mod1State.shDegree === 3) {
+            const c = m.userData.baseColor.clone();
+            c.offsetHSL(Math.sin(orbit.theta + idx * 0.1) * 0.06, 0, 0);
+            m.material.color.copy(c);
+          } else {
+            m.material.color.copy(m.userData.baseColor);
+          }
+        });
+      };
+    }
+
+    function setMod1Mode(mode) {
+      mod1State.mode = mode;
+      buildModule1();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 2: 4-LEVEL MOQ HIERARCHY (TRACK -> GROUP -> SUBGROUP -> OBJECT)
+    // -------------------------------------------------------------------------
+    function buildModule2() {
+      const qNames = ['Q0: BL (20%)', 'Q1: BL+EL1 (40%)', 'Q2: BL+EL1+EL2 (60%)', 'Q3: +EL3 (80%)', 'Q4: Full (100%)'];
+
+      const controlsDiv = document.getElementById('module-controls');
+      controlsDiv.innerHTML = `
+        <div>
+          <div class="text-slate-300 mb-1.5 font-semibold">۱. انتخاب ناحیه مکانی (Track):</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${['T1', 'T2', 'T3', 'T4'].map(t => `
+              <button onclick="selectMod2Track('${t}')" class="py-1.5 rounded-lg font-mono ltr text-xs font-bold border transition ${
+                mod2State.selectedTrack === t ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }">${t}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="text-slate-300 mb-1.5 font-semibold">۲. انتخاب خوشه معنایی (Group) در T1:</div>
+          <div class="flex flex-col gap-1.5">
+            ${[
+              { id: 'C1', name: 'C1: نیمکت و دوچرخه (قرمز)', col: 'text-rose-300' },
+              { id: 'C2', name: 'C2: مبل / شیء مرکزی (آبی)', col: 'text-sky-300' },
+              { id: 'C3', name: 'C3: چراغ / گیاه (سبز)', col: 'text-emerald-300' }
+            ].map(g => `
+              <button onclick="selectMod2Group('${g.id}')" class="text-right px-3 py-1.5 rounded-lg text-xs border transition ${
+                mod2State.selectedGroup === g.id ? 'bg-slate-800 border-cyan-400/70 ' + g.col : 'bg-slate-900/60 border-slate-800 text-slate-400'
+              }">${g.name}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300 font-semibold">۳. سطح کیفیت (Subgroup):</span>
+            <span id="m2-q-label" class="font-mono ltr text-amber-300">${qNames[mod2State.qualityLevel]}</span>
+          </div>
+          <input type="range" min="0" max="4" step="1" value="${mod2State.qualityLevel}" class="w-full"
+            oninput="mod2State.qualityLevel=parseInt(this.value); document.getElementById('m2-q-label').textContent=['Q0: BL (20%)','Q1: BL+EL1 (40%)','Q2: BL+EL1+EL2 (60%)','Q3: +EL3 (80%)','Q4: Full (100%)'][mod2State.qualityLevel]; updateMod2Objects(); renderMod2Manifest();">
+        </div>
+      `;
+
+      // 4 Spatial Bounding Boxes (Tracks T1-T4)
+      const trackPositions = {
+        T1: new THREE.Vector3(-2.6, 0.3, 2.2),
+        T2: new THREE.Vector3(2.6, 0.3, 2.2),
+        T3: new THREE.Vector3(-2.6, 0.3, -2.2),
+        T4: new THREE.Vector3(2.6, 0.3, -2.2)
+      };
+
+      Object.entries(trackPositions).forEach(([tKey, pos]) => {
+        const isSel = mod2State.selectedTrack === tKey;
+        const boxGeo = new THREE.BoxGeometry(4.4, 3.6, 3.8);
+        const edges = new THREE.EdgesGeometry(boxGeo);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: isSel ? 0x22d3ee : 0x475569,
+          transparent: true,
+          opacity: isSel ? 0.95 : 0.4
+        });
+        const wire = new THREE.LineSegments(edges, lineMat);
+        wire.position.copy(pos);
+        sceneGroup.add(wire);
+
+        add3DLabel(`Track ${tKey}`, new THREE.Vector3(pos.x, pos.y + 2.1, pos.z),
+          isSel ? 'border-cyan-400 text-cyan-200' : 'border-slate-600 text-slate-400');
+
+        // Placeholder splats in T2, T3, T4
+        if (tKey !== 'T1') {
+          const pGeo = new THREE.SphereGeometry(0.14, 8, 8);
+          const pMat = new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 });
+          for (let i = 0; i < 18; i++) {
+            const m = new THREE.Mesh(pGeo, pMat);
+            m.position.set(
+              pos.x + (Math.sin(i * 4.1) * 1.4),
+              pos.y + (Math.cos(i * 2.3) * 1.0),
+              pos.z + (Math.sin(i * 1.9) * 1.2)
+            );
+            sceneGroup.add(m);
+          }
+        }
+      });
+
+      // Inside T1: 3 Semantic Groups (C1, C2, C3) with 5 Subgroup layers of Objects (splats)
+      const t1 = trackPositions.T1;
+      const groupsDef = [
+        { id: 'C1', center: new THREE.Vector3(t1.x - 0.8, t1.y - 0.3, t1.z + 0.5), color: 0xf43f5e, label: 'Group C1 (نیمکت/دوچرخه)' },
+        { id: 'C2', center: new THREE.Vector3(t1.x + 1.0, t1.y - 0.5, t1.z - 0.3), color: 0x38bdf8, label: 'Group C2 (مبل)' },
+        { id: 'C3', center: new THREE.Vector3(t1.x + 0.1, t1.y + 0.8, t1.z - 0.8), color: 0x10b981, label: 'Group C3 (چراغ)' }
+      ];
+
+      window._mod2Splats = [];
+      const sGeo = new THREE.SphereGeometry(0.16, 10, 10);
+
+      groupsDef.forEach(g => {
+        add3DLabel(g.label, new THREE.Vector3(g.center.x, g.center.y + 1.05, g.center.z), 'border-slate-500 text-slate-200');
+        // 5 layers (0..4), 12 splats per layer = 60 splats per group
+        for (let layer = 0; layer < 5; layer++) {
+          for (let k = 0; k < 12; k++) {
+            const idx = layer * 12 + k;
+            const mat = new THREE.MeshStandardMaterial({
+              color: g.color,
+              transparent: true,
+              opacity: layer === 0 ? 0.92 : 0.72,
+              roughness: 0.3
+            });
+            const mesh = new THREE.Mesh(sGeo, mat);
+            const r = 0.25 + (layer * 0.16) + ((k % 3) * 0.12);
+            const a = idx * 1.37;
+            mesh.position.set(
+              g.center.x + Math.cos(a) * r,
+              g.center.y + Math.sin(idx * 2.1) * (0.3 + layer * 0.1),
+              g.center.z + Math.sin(a) * r
+            );
+            const sc = layer === 0 ? 1.35 : (1.1 - layer * 0.14);
+            mesh.scale.set(sc * 1.2, sc * 0.7, sc);
+            mesh.userData = { groupId: g.id, layer };
+            sceneGroup.add(mesh);
+            window._mod2Splats.push(mesh);
+          }
+        }
+      });
+
+      updateMod2Objects();
+      renderMod2Manifest();
+    }
+
+    function updateMod2Objects() {
+      if (!window._mod2Splats) return;
+      window._mod2Splats.forEach(m => {
+        m.visible = m.userData.layer <= mod2State.qualityLevel;
+      });
+    }
+
+    function selectMod2Track(t) {
+      mod2State.selectedTrack = t;
+      buildModule2();
+      if (t === 'T1') {
+        orbit.targetLookAt.set(-2.6, 0.3, 2.2);
+        orbit.targetRadius = 9.5;
+      } else {
+        orbit.targetLookAt.set(0, 0.3, 0);
+        orbit.targetRadius = 13.5;
+      }
+    }
+
+    function selectMod2Group(g) {
+      mod2State.selectedGroup = g;
+      buildModule2();
+      orbit.targetLookAt.set(-2.6, 0.3, 2.2);
+      orbit.targetRadius = 7.5;
+    }
+
+    function renderMod2Manifest() {
+      const dash = document.getElementById('viewport-dashboard');
+      dash.classList.remove('hidden');
+      const activeLayers = ['BL', 'EL1', 'EL2', 'EL3', 'EL4'].slice(0, mod2State.qualityLevel + 1);
+      dash.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h4 class="text-xs font-bold text-cyan-300">ساختار زنده MoQSplat Catalog (Manifest JSON) — Fig. 2(c)</h4>
+          <span class="text-[11px] text-slate-400">لایه‌های فعال فعلی: <strong class="ltr font-mono text-amber-300">${activeLayers.join(' + ')}</strong></span>
+        </div>
+        <div class="formula-box text-[11px] leading-5">
+{ "track": "${mod2State.selectedTrack}", "bounding_box": [-4.8, 0.0, 0.3, -0.4, 3.6, 4.1],
+  "groups": [
+    { "id": "${mod2State.selectedGroup}", "centroid": [-3.4, 0.0, 2.7],
+      "subgroups": [${activeLayers.map((l, i) => `{"id": "S_${i+1} (${l})", "quic_stream": ${100+i}, "pub_priority": ${i*20}}`).join(', ')}] }
+  ] }
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 3: PUB/SUB ARCHITECTURE & QUIC VS TCP (HOL BLOCKING)
+    // -------------------------------------------------------------------------
+    function buildModule3() {
+      const controlsDiv = document.getElementById('module-controls');
+      controlsDiv.innerHTML = `
+        <div class="flex gap-2">
+          <button onclick="setMod3Proto('moq')" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+            mod3State.protocol === 'moq' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-400'
+          }">MoQ over QUIC (۴ جریان مستقل)</button>
+          <button onclick="setMod3Proto('tcp')" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+            mod3State.protocol === 'tcp' ? 'bg-rose-500/20 border-rose-400 text-rose-200' : 'bg-slate-900 border-slate-700 text-slate-400'
+          }">HTTP / TCP (یک جریان واحد)</button>
+        </div>
+
+        <button onclick="triggerMod3PacketLoss()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-bold text-xs shadow-lg shadow-rose-900/30 transition">
+          💥 شبیه‌سازی گم‌شدن بسته (Simulate Packet Loss)
+        </button>
+
+        <div id="m3-status-box" class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] leading-5 text-slate-300">
+          ${mod3State.protocol === 'moq'
+            ? '<strong class="text-emerald-300">حالت MoQ (QUIC):</strong> هر Subgroup (BL تا EL3) روی یک جریان QUIC مستقل حرکت می‌کند. در صورت گم‌شدن بسته در EL2، جریان‌های BL و EL1 بدون توقف به مشترک می‌رسند.'
+            : '<strong class="text-rose-300">حالت HTTP/TCP:</strong> تمام لایه‌ها در یک لوله واحد صف کشیده‌اند. گم‌شدن حتی یک بسته باعث <strong>انسداد سر صف (HOL Blocking)</strong> و توقف کل انتقال می‌شود!'}
+        </div>
+      `;
+
+      // 3 Network Nodes: Publisher (Left), Relay (Center), Subscriber (Right)
+      const pubMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.1, 2.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.3, roughness: 0.3 })
+      );
+      pubMesh.position.set(-5.5, 0.3, 0);
+      sceneGroup.add(pubMesh);
+      add3DLabel('Publisher (ناشر)', new THREE.Vector3(-5.5, 2.1, 0), 'border-emerald-400 text-emerald-200');
+
+      const relayMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 2.0, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.35, roughness: 0.25 })
+      );
+      relayMesh.position.set(0, 0.3, 0);
+      sceneGroup.add(relayMesh);
+      add3DLabel('Relay (بی‌اطلاع از محتوا / Stateless)', new THREE.Vector3(0, 2.1, 0), 'border-blue-400 text-blue-200');
+
+      const subMesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.25, 0),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.3, roughness: 0.3 })
+      );
+      subMesh.position.set(5.5, 0.3, 0);
+      sceneGroup.add(subMesh);
+      add3DLabel('Subscriber (مشترک / کلاینت)', new THREE.Vector3(5.5, 2.1, 0), 'border-amber-400 text-amber-200');
+
+      // Pipes & Animated Packets
+      const isMoq = mod3State.protocol === 'moq';
+      const lanes = isMoq
+        ? [
+            { y: 1.3,  color: 0xef4444, name: 'BL (Stream 1)' },
+            { y: 0.65, color: 0x38bdf8, name: 'EL1 (Stream 2)' },
+            { y: 0.0,  color: 0xfbbf24, name: 'EL2 (Stream 3)' },
+            { y: -0.65,color: 0x34d399, name: 'EL3 (Stream 4)' }
+          ]
+        : [
+            { y: 0.3,  color: 0x94a3b8, name: 'Single TCP Stream' }
+          ];
+
+      const packets = [];
+      lanes.forEach((lane, laneIdx) => {
+        const pipeGeo = new THREE.CylinderGeometry(0.06, 0.06, 10.6, 8);
+        pipeGeo.rotateZ(Math.PI / 2);
+        const pipeMat = new THREE.MeshBasicMaterial({ color: lane.color, transparent: true, opacity: 0.35 });
+        const pipe = new THREE.Mesh(pipeGeo, pipeMat);
+        pipe.position.set(0, lane.y, 0);
+        sceneGroup.add(pipe);
+
+        // Spawn 5 packets per lane
+        for (let p = 0; p < 5; p++) {
+          const pkt = new THREE.Mesh(
+            new THREE.BoxGeometry(0.38, 0.26, 0.26),
+            new THREE.MeshStandardMaterial({ color: lane.color, emissive: lane.color, emissiveIntensity: 0.35 })
+          );
+          pkt.position.set(-4.5 + p * 2.1, lane.y, 0);
+          pkt.userData = { laneIdx, baseColor: lane.color, speed: 2.6 };
+          sceneGroup.add(pkt);
+          packets.push(pkt);
+        }
+      });
+
+      moduleUpdateFn = (t, dt) => {
+        relayMesh.rotation.y += dt * 0.4;
+        subMesh.rotation.y -= dt * 0.5;
+
+        if (mod3State.packetLossActive) {
+          mod3State.lossTimer -= dt;
+          if (mod3State.lossTimer <= 0) {
+            mod3State.packetLossActive = false;
+            const box = document.getElementById('m3-status-box');
+            if (box) box.innerHTML = '<span class="text-emerald-300">✅ بسته بازیابی شد و انتقال عادی ادامه یافت.</span>';
+          }
+        }
+
+        packets.forEach((pkt, idx) => {
+          const isBlocked = mod3State.packetLossActive && (
+            (!isMoq) || // In TCP, ALL packets freeze!
+            (isMoq && pkt.userData.laneIdx === 2) // In MoQ, only EL2 (lane 2) pauses!
+          );
+
+          if (isBlocked) {
+            pkt.material.color.setHex(0xff1744);
+            pkt.material.emissive.setHex(0xff1744);
+          } else {
+            pkt.material.color.setHex(pkt.userData.baseColor);
+            pkt.material.emissive.setHex(pkt.userData.baseColor);
+            pkt.position.x += dt * pkt.userData.speed;
+            if (pkt.position.x > 4.6) pkt.position.x = -4.6;
+          }
+        });
+      };
+    }
+
+    function setMod3Proto(p) {
+      mod3State.protocol = p;
+      mod3State.packetLossActive = false;
+      buildModule3();
+    }
+
+    function triggerMod3PacketLoss() {
+      mod3State.packetLossActive = true;
+      mod3State.lossTimer = 3.2;
+      const box = document.getElementById('m3-status-box');
+      if (mod3State.protocol === 'tcp') {
+        box.innerHTML = '<strong class="text-rose-400">⛔ انسداد سر صف (HOL Blocking) رخ داد!</strong> کل جریان TCP متوقف شد تا بسته گم‌شده مجدداً ارسال شود.';
+      } else {
+        box.innerHTML = '<strong class="text-amber-300">⚡ بسته در جریان EL2 گم شد!</strong> فقط EL2 متوقف شده، اما لایه پایه (BL) و EL1 بدون هیچ توقفی در حال رسیدن به مشترک هستند.';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 4: 6-DOF VIEWPORT, ΔP FORMULA & VRAM WATERMARK SWAPPING
+    // -------------------------------------------------------------------------
+    function buildModule4() {
+      const controlsDiv = document.getElementById('module-controls');
+      controlsDiv.innerHTML = `
+        <div class="formula-box text-[11px] leading-5">
+          ΔP = W<sub>d</sub>·max(0, 1 - min(D, D<sub>max</sub>)/D<sub>max</sub>) + W<sub>a</sub>·max(0, cos θ)
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">چرخش افقی سر کاربر (Yaw)</span>
+            <span id="m4-yaw-val" class="font-mono ltr text-cyan-300">${mod4State.yaw}°</span>
+          </div>
+          <input type="range" min="-80" max="80" step="2" value="${mod4State.yaw}" class="w-full"
+            oninput="mod4State.yaw=parseFloat(this.value); document.getElementById('m4-yaw-val').textContent=mod4State.yaw+'°';">
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">فاصله دوربین (Camera Z)</span>
+            <span id="m4-dist-val" class="font-mono ltr text-cyan-300">${mod4State.dist.toFixed(1)}m</span>
+          </div>
+          <input type="range" min="3.0" max="10.0" step="0.2" value="${mod4State.dist}" class="w-full"
+            oninput="mod4State.dist=parseFloat(this.value); document.getElementById('m4-dist-val').textContent=mod4State.dist.toFixed(1)+'m';">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <div class="flex justify-between mb-1 text-[11px]">
+              <span>وزن فاصله W<sub>d</sub></span>
+              <span id="m4-wd-val" class="font-mono ltr text-emerald-300">${mod4State.wd}</span>
+            </div>
+            <input type="range" min="0" max="1" step="0.1" value="${mod4State.wd}" class="w-full"
+              oninput="mod4State.wd=parseFloat(this.value); document.getElementById('m4-wd-val').textContent=mod4State.wd;">
+          </div>
+          <div>
+            <div class="flex justify-between mb-1 text-[11px]">
+              <span>وزن زاویه W<sub>a</sub></span>
+              <span id="m4-wa-val" class="font-mono ltr text-amber-300">${mod4State.wa}</span>
+            </div>
+            <input type="range" min="0" max="1" step="0.1" value="${mod4State.wa}" class="w-full"
+              oninput="mod4State.wa=parseFloat(this.value); document.getElementById('m4-wa-val').textContent=mod4State.wa;">
+          </div>
+        </div>
+      `;
+
+      // Movable 6-DoF Camera Frustum Group
+      const camGroup = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.55, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, metalness: 0.4, roughness: 0.2 })
+      );
+      camGroup.add(body);
+
+      // Frustum wireframe pyramid pointing -Z
+      const coneGeo = new THREE.ConeGeometry(2.6, 5.5, 4, 1, true);
+      coneGeo.rotateX(Math.PI / 2);
+      coneGeo.rotateZ(Math.PI / 4);
+      coneGeo.translate(0, 0, -2.85);
+      const frustumWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(coneGeo),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+      );
+      camGroup.add(frustumWire);
+
+      // Forward gaze ray
+      const rayGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0, -9.5)
+      ]);
+      const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24 }));
+      camGroup.add(rayLine);
+      sceneGroup.add(camGroup);
+
+      // 4 Semantic Groups placed in the scene
+      const targetGroups = [
+        { id: 'G1 (نیمکت مرکزی)', pos: new THREE.Vector3(0, 0, -2.5) },
+        { id: 'G2 (دوچرخه چپ)',  pos: new THREE.Vector3(-4.2, 0, -1.5) },
+        { id: 'G3 (چراغ راست)',   pos: new THREE.Vector3(4.2, 0.3, -1.8) },
+        { id: 'G4 (ساختمان دور)', pos: new THREE.Vector3(0.5, 0.4, -7.2) }
+      ];
+
+      const groupMeshes = targetGroups.map(g => {
+        const m = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.85, 0),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3 })
+        );
+        m.position.copy(g.pos);
+        sceneGroup.add(m);
+        const lbl = add3DLabel(g.id, new THREE.Vector3(g.pos.x, g.pos.y + 1.35, g.pos.z));
+        return { ...g, mesh: m, lbl };
+      });
+
+      const dash = document.getElementById('viewport-dashboard');
+      dash.classList.remove('hidden');
+
+      let lastDashUpdate = 0;
+
+      moduleUpdateFn = (t) => {
+        camGroup.position.set(0, 0, mod4State.dist);
+        const yawRad = THREE.MathUtils.degToRad(-mod4State.yaw);
+        camGroup.rotation.y = yawRad;
+
+        const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yawRad);
+        const Dmax = 14.0;
+
+        const rows = groupMeshes.map(g => {
+          const toG = g.pos.clone().sub(camGroup.position);
+          const D = toG.length();
+          const cosTheta = forward.dot(toG.clone().normalize());
+          const termD = Math.max(0, 1 - Math.min(D, Dmax) / Dmax);
+          const termA = Math.max(0, cosTheta);
+          const dP = mod4State.wd * termD + mod4State.wa * termA;
+
+          // MoQ priority: 0 (highest) to 255 (lowest)
+          const moqPrio = Math.max(0, Math.min(255, Math.round((1 - Math.min(1, dP)) * 255)));
+
+          // Color code mesh by ΔP
+          const col = new THREE.Color().setHSL(0.02 + Math.min(1, dP) * 0.36, 0.85, 0.52);
+          g.mesh.material.color.copy(col);
+          g.mesh.scale.setScalar(0.85 + Math.min(1, dP) * 0.35);
+
+          const state = dP > 0.65 ? 'DOWNLOADING' : (dP > 0.35 ? 'CACHED' : 'MISSING');
+          const memLoc = dP > 0.4 ? 'VRAM (BL + EL)' : 'RAM Swap (BL in VRAM)';
+
+          return { id: g.id, D: D.toFixed(1), cos: cosTheta.toFixed(2), dP: dP.toFixed(2), moqPrio, state, memLoc };
+        });
+
+        if (t - lastDashUpdate > 0.12) {
+          lastDashUpdate = t;
+          dash.innerHTML = `
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-center">
+              <div class="xl:col-span-2 overflow-x-auto">
+                <div class="text-xs font-bold text-cyan-300 mb-2">جدول زنده اولویت‌بندی (حلقه ۱۰۰ms مشترک و پیام SUBSCRIBE_UPDATE)</div>
+                <table class="w-full text-[11px] text-right border-collapse">
+                  <thead>
+                    <tr class="text-slate-400 border-b border-slate-800">
+                      <th class="py-1.5">خوشه (Group)</th>
+                      <th class="py-1.5 ltr font-mono">D (m)</th>
+                      <th class="py-1.5 ltr font-mono">cos θ</th>
+                      <th class="py-1.5 ltr font-mono">ΔP</th>
+                      <th class="py-1.5">اولویت MoQ (0=بالاترین)</th>
+                      <th class="py-1.5">ماشین حالت</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(r => `
+                      <tr class="border-b border-slate-800/50">
+                        <td class="py-1.5 font-semibold text-slate-200">${r.id}</td>
+                        <td class="py-1.5 ltr font-mono text-slate-300">${r.D}</td>
+                        <td class="py-1.5 ltr font-mono text-slate-300">${r.cos}</td>
+                        <td class="py-1.5 ltr font-mono font-bold text-cyan-300">${r.dP}</td>
+                        <td class="py-1.5 ltr font-mono text-amber-300">${r.moqPrio}</td>
+                        <td class="py-1.5">
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ltr ${
+                            r.state==='DOWNLOADING' ? 'bg-emerald-500/20 text-emerald-300' :
+                            r.state==='CACHED' ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-400'
+                          }">${r.state}</span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col gap-2">
+                <div class="flex justify-between text-xs font-bold">
+                  <span class="text-indigo-300">مدیریت حافظه VRAM / RAM</span>
+                  <span class="ltr font-mono text-rose-400">Watermark: 0.9×M<sub>max</sub></span>
+                </div>
+                <div class="w-full h-4 rounded-full bg-slate-800 overflow-hidden relative">
+                  <div class="h-full bg-gradient-to-r from-emerald-500 via-cyan-500 to-amber-500" style="width: 84%;"></div>
+                  <div class="absolute top-0 bottom-0 w-0.5 bg-rose-500" style="left: 90%;"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-5">
+                  لایه پایه (<span class="ltr font-mono text-emerald-300">BL</span>) همیشه در VRAM محافظت می‌شود. لایه‌های تقویتی خوشه‌های کم‌اولویت به RAM منتقل (Evict) می‌شوند تا از دانلود مجدد جلوگیری شود.
+                </p>
+              </div>
+            </div>
+          `;
+        }
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 5: EXPERIMENTS (OPACITY VS SCALE PRUNING + FIG. 4 + TABLE I)
+    // -------------------------------------------------------------------------
+    function buildModule5() {
+      const qNames = ['Q0: BL (20%)', 'Q1: +EL1 (40%)', 'Q2: +EL2 (60%)', 'Q3: +EL3 (80%)', 'Q4: Full (100%)'];
+
+      const controlsDiv = document.getElementById('module-controls');
+      controlsDiv.innerHTML = `
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300 font-semibold">لایه کیفیت (Fig. 3 & Fig. 4):</span>
+            <span id="m5-q-val" class="font-mono ltr text-cyan-300">${qNames[mod5State.qualityLevel]}</span>
+          </div>
+          <input type="range" min="0" max="4" step="1" value="${mod5State.qualityLevel}" class="w-full"
+            oninput="mod5State.qualityLevel=parseInt(this.value); document.getElementById('m5-q-val').textContent=['Q0: BL (20%)','Q1: +EL1 (40%)','Q2: +EL2 (60%)','Q3: +EL3 (80%)','Q4: Full (100%)'][mod5State.qualityLevel]; updateMod5Scene(); renderMod5Dashboard();">
+        </div>
+
+        <div>
+          <div class="text-slate-300 mb-1.5 font-semibold">ظرفیت لینک شبکه (Table I):</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${[10, 30, 50, 100].map(bw => `
+              <button onclick="setMod5BW(${bw})" class="py-1.5 rounded-lg font-mono ltr text-xs font-bold border transition ${
+                mod5State.bandwidth === bw ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+              }">${bw}M</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] leading-5 text-slate-300">
+          <strong class="text-emerald-300">چرا Opacity بهتر است؟</strong> اسپلت‌های کدرتر ساختار اصلی نیمکت و دوچرخه را می‌سازند، پس در Q2 (۶۰٪ اسپلت‌ها) کیفیت به VMAF≈100 اشباع می‌شود.
+        </div>
+      `;
+
+      // Left Cluster: Opacity-Based Pruning | Right Cluster: Scale-Based Pruning
+      add3DLabel('هرس مبتنی بر شفافیت (Opacity Priority)', new THREE.Vector3(-3.2, 2.3, 0), 'border-emerald-400 text-emerald-200');
+      add3DLabel('هرس مبتنی بر مقیاس (Scale Priority)', new THREE.Vector3(3.2, 2.3, 0), 'border-amber-400 text-amber-200');
+
+      const sGeo = new THREE.SphereGeometry(0.16, 10, 10);
+      window._mod5Left = [];
+      window._mod5Right = [];
+
+      // Create 100 splats for each side representing Bench-Bicycle
+      for (let i = 0; i < 100; i++) {
+        const layer = Math.floor(i / 20); // 0..4 (20% each)
+        const angle = i * 0.65;
+        const rx = (i % 10 - 4.5) * 0.36;
+        const ry = Math.sin(i * 1.4) * 0.85;
+        const rz = Math.cos(angle) * 0.75;
+
+        // Left (Opacity): early layers have high opacity & solid structure
+        const matL = new THREE.MeshStandardMaterial({
+          color: layer === 0 ? 0x10b981 : (layer === 1 ? 0x34d399 : 0x6ee7b7),
+          transparent: true,
+          opacity: Math.max(0.25, 0.96 - layer * 0.18)
+        });
+        const mL = new THREE.Mesh(sGeo, matL);
+        mL.position.set(-3.2 + rx, 0.2 + ry, rz);
+        mL.scale.set(1.2, 0.75, 1.0);
+        mL.userData = { layer };
+        sceneGroup.add(mL);
+        window._mod5Left.push(mL);
+
+        // Right (Scale): early layers have large, semi-transparent blotches
+        const matR = new THREE.MeshStandardMaterial({
+          color: layer === 0 ? 0xf59e0b : (layer === 1 ? 0xfbbf24 : 0xfde68a),
+          transparent: true,
+          opacity: 0.32 + layer * 0.16
+        });
+        const mR = new THREE.Mesh(sGeo, matR);
+        mR.position.set(3.2 + rx, 0.2 + ry, rz);
+        const sc = 1.65 - layer * 0.22;
+        mR.scale.set(sc, sc * 0.7, sc);
+        mR.userData = { layer };
+        sceneGroup.add(mR);
+        window._mod5Right.push(mR);
+      }
+
+      updateMod5Scene();
+      renderMod5Dashboard();
+    }
+
+    function setMod5BW(bw) {
+      mod5State.bandwidth = bw;
+      // Map BW visually to quality level too
+      const bwToQ = { 10: 0, 30: 2, 50: 3, 100: 4 };
+      mod5State.qualityLevel = bwToQ[bw];
+      buildModule5();
+    }
+
+    function updateMod5Scene() {
+      if (!window._mod5Left) return;
+      window._mod5Left.forEach(m => { m.visible = m.userData.layer <= mod5State.qualityLevel; });
+      window._mod5Right.forEach(m => { m.visible = m.userData.layer <= mod5State.qualityLevel; });
+    }
+
+    function renderMod5Dashboard() {
+      const dash = document.getElementById('viewport-dashboard');
+      dash.classList.remove('hidden');
+
+      const bwInfo = TABLE_I_DATA[mod5State.bandwidth];
+      const qIdx = mod5State.qualityLevel;
+
+      // Build clean SVG for Fig. 4 (VMAF Curve)
+      const w = 360, h = 150, padL = 36, padR = 14, padT = 14, padB = 24;
+      const xStep = (w - padL - padR) / 4;
+      const yMap = v => h - padB - ((v - 20) / 80) * (h - padT - padB);
+
+      const opPts = VMAF_DATA.opacity.map((v, i) => `${padL + i * xStep},${yMap(v)}`).join(' ');
+      const scPts = VMAF_DATA.scale.map((v, i) => `${padL + i * xStep},${yMap(v)}`).join(' ');
+
+      dash.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+          <!-- Fig. 4 VMAF Chart -->
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-cyan-300">بازتولید Fig. 4 — منحنی کیفیت VMAF</span>
+              <span class="text-[11px] font-mono ltr text-emerald-300">Opacity: ${VMAF_DATA.opacity[qIdx]} | Scale: ${VMAF_DATA.scale[qIdx]}</span>
+            </div>
+            <svg viewBox="0 0 ${w} ${h}" class="w-full h-36">
+              <!-- Horizontal grid -->
+              ${[20, 40, 60, 80, 100].map(v => `
+                <line x1="${padL}" y1="${yMap(v)}" x2="${w-padR}" y2="${yMap(v)}" stroke="#1e293b" stroke-width="1"/>
+                <text x="${padL-6}" y="${yMap(v)+3}" fill="#64748b" font-size="9" text-anchor="end">${v}</text>
+              `).join('')}
+              <!-- Curves -->
+              <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${opPts}"/>
+              <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="5,4" points="${scPts}"/>
+              <!-- Active X highlight -->
+              <line x1="${padL + qIdx * xStep}" y1="${padT}" x2="${padL + qIdx * xStep}" y2="${h-padB}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,3"/>
+              <!-- Points -->
+              ${VMAF_DATA.opacity.map((v, i) => `<circle cx="${padL + i*xStep}" cy="${yMap(v)}" r="${i===qIdx?5:3}" fill="#10b981"/>`).join('')}
+              ${VMAF_DATA.scale.map((v, i) => `<circle cx="${padL + i*xStep}" cy="${yMap(v)}" r="${i===qIdx?5:3}" fill="#f59e0b"/>`).join('')}
+              <!-- X labels -->
+              ${['Q0','Q1','Q2','Q3','Q4'].map((lbl, i) => `<text x="${padL + i*xStep}" y="${h-6}" fill="#94a3b8" font-size="10" text-anchor="middle">${lbl}</text>`).join('')}
+            </svg>
+          </div>
+
+          <!-- Table I Live Metrics -->
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">نتایج Table I — صحنه Bicycle</span>
+              <span class="text-xs font-mono ltr px-2 py-0.5 rounded bg-amber-500/20 text-amber-200">${mod5State.bandwidth} Mbps</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] text-slate-400">Subgroups تحویلی</div>
+                <div class="text-base font-extrabold font-mono ltr text-cyan-300 mt-0.5">${bwInfo.subgroups.toLocaleString()}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] text-slate-400">داده دریافتی</div>
+                <div class="text-base font-extrabold font-mono ltr text-emerald-300 mt-0.5">${bwInfo.dataMB} MB</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] text-slate-400">اسپلت‌های رندرشده</div>
+                <div class="text-base font-extrabold font-mono ltr text-amber-300 mt-0.5">${bwInfo.splats.toLocaleString()}</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400">${bwInfo.label}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. ANIMATION LOOP
+    // =========================================================================
+    function animate() {
+      animationFrameId = requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      // Smooth orbit interpolation
+      orbit.theta += (orbit.targetTheta - orbit.theta) * 0.1;
+      orbit.phi += (orbit.targetPhi - orbit.phi) * 0.1;
+      orbit.radius += (orbit.targetRadius - orbit.radius) * 0.1;
+      orbit.currentLookAt.lerp(orbit.targetLookAt, 0.1);
+
+      camera.position.x = orbit.currentLookAt.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+      camera.position.y = orbit.currentLookAt.y + orbit.radius * Math.cos(orbit.phi);
+      camera.position.z = orbit.currentLookAt.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+      camera.lookAt(orbit.currentLookAt);
+
+      if (moduleUpdateFn) moduleUpdateFn(t, dt);
+
+      renderer.render(scene, camera);
+      update3DLabels();
+    }
+
+    // =========================================================================
+    // 8. GLOSSARY RENDERING & JUMP TO 3D
+    // =========================================================================
+    let activeGlossaryCat = 'all';
+    const GLOSSARY_CATS = [
+      { id: 'all', label: 'همه مفاهیم (26)' },
+      { id: '3dgs', label: 'گرافیک سه‌بعدی 3DGS' },
+      { id: 'network', label: 'شبکه و MoQ' },
+      { id: 'arch', label: 'معماری و الگوریتم' },
+      { id: 'eval', label: 'ارزیابی و آزمایش' }
+    ];
+
+    function renderGlossaryChips() {
+      document.getElementById('glossary-chips').innerHTML = GLOSSARY_CATS.map(c => `
+        <button onclick="activeGlossaryCat='${c.id}'; renderGlossaryChips(); renderGlossary();"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+            activeGlossaryCat === c.id
+              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+              : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
+          }">${c.label}</button>
+      `).join('');
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById('glossary-search').value || '').trim().toLowerCase();
+      const filtered = GLOSSARY.filter(item => {
+        const matchCat = activeGlossaryCat === 'all' || item.cat === activeGlossaryCat;
+        const matchQ = !q ||
+          item.en.toLowerCase().includes(q) ||
+          item.fa.toLowerCase().includes(q) ||
+          item.simple.toLowerCase().includes(q) ||
+          item.role.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('glossary-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">موردی یافت نشد. کلیدواژه دیگری امتحان کنید.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => `
+        <article class="glass rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-cyan-500/40 transition">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">${item.fa}</h3>
+                <div class="ltr text-xs font-mono text-cyan-400 mt-0.5">${item.en}</div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 whitespace-nowrap">${item.catLabel}</span>
+            </div>
+
+            <div class="text-xs leading-6 text-slate-300">
+              <span class="text-emerald-400 font-bold">به زبان ساده:</span> ${item.simple}
+            </div>
+
+            <div class="text-xs leading-6 text-slate-300">
+              <span class="text-indigo-400 font-bold">نقش در MoQSplat:</span> ${item.role}
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-[11px] leading-5 text-slate-400">
+              <span class="text-amber-300 font-semibold">مثال مقاله:</span> ${item.example}
+            </div>
+          </div>
+
+          <button onclick="jumpTo3DModule(${item.module})"
+            class="w-full py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <span>مشاهده در آزمایشگاه سه‌بعدی (مدل ${item.module})</span>
+            <span>↗</span>
+          </button>
+        </article>
+      `).join('');
+    }
+
+    function jumpTo3DModule(moduleId) {
+      switchMainTab('lab');
+      loadModule(moduleId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 9. REPORT MAP RENDERING
+    // =========================================================================
+    const reportChecked = {};
+
+    function renderReportMap() {
+      const container = document.getElementById('report-sections');
+      container.innerHTML = REPORT_SECTIONS.map(sec => `
+        <div class="glass rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" onchange="toggleReportCheck(${sec.num}, this.checked)"
+                ${reportChecked[sec.num] ? 'checked' : ''}
+                class="mt-1 w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+              <div>
+                <h3 class="text-base font-bold text-white">${sec.title}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">${sec.subtitle}</p>
+              </div>
+            </label>
+            <span class="text-[11px] px-2.5 py-1 rounded-full ${reportChecked[sec.num] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+              ${reportChecked[sec.num] ? 'تکمیل شده ✓' : 'در حال مطالعه'}
+            </span>
+          </div>
+
+          <ul class="flex flex-col gap-2 pr-7 text-xs sm:text-sm leading-7 text-slate-300 list-disc">
+            ${sec.points.map(p => `<li>${p}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      const done = Object.values(reportChecked).filter(Boolean).length;
+      document.getElementById('report-progress-text').textContent = `${done} / ${REPORT_SECTIONS.length}`;
+    }
+
+    function toggleReportCheck(num, isChecked) {
+      reportChecked[num] = isChecked;
+      renderReportMap();
+    }
+
+    // =========================================================================
+    // 10. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      initThree();
+      loadModule(1);
+      renderGlossaryChips();
+      renderGlossary();
+      renderReportMap();
+      animate();
+    };
+  </script>
+</body>
+</html>
